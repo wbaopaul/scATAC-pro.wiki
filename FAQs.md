@@ -7,7 +7,7 @@ scATAC-pro -s convert10xbam -i 10x_positionsort.bam -c configure_user.txt -o out
 It will output bam file of scATAC-pro style in output/mapping_result/, and mapping qc stats and fragment.bed file in output/summary/. Users can then use all the other modules in scATAC-pro.
 
 
-## How to merge different peaks called from differnt data sets?
+## How to merge different peaks called from different data sets?
 We provided a module *mergePeaks*, which take peaks files and a distance paramter separated by comma as input.
 ```
 scATAC-pro -s mergePeaks -i peakFile1,peakFile2,peakFileN,200 -c configure_user.txt -o output
