@@ -132,9 +132,9 @@ the parameteres/options (if exist) are assigned.  Below shows how to specify nee
 | prepCello4Integration   | TRUE | Prepare VisCello object for integrated object or not
 
 
-More details about inputs and outputs of all analysis modules
+More details about inputs and outputs for all analysis modules
 --------------------------------------------------------
-
+**Note this is a long table. You can slide right to read it**
 
 | Module   | Input                        | Output                          |
 | :--------|:------------------------------| ---------------------------------|
