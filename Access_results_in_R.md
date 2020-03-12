@@ -75,7 +75,7 @@ table(seurat_obj$active_clusters)
 DimPlot(seurat_obj, reduction = 'umap') 
 ```
 
-![](access_results_in_R_files/figure-gfm/unnamed-chunk-3-1.png)<!-- -->
+![](Access_results_in_R_files/figure-gfm/unnamed-chunk-3-1.png)<!-- -->
 
 ### GO Analysis
 
@@ -108,7 +108,7 @@ p_go <- ggplot(go_res, aes(y = score, x = Description, fill = Count)) +
 p_go
 ```
 
-![](access_results_in_R_files/figure-gfm/unnamed-chunk-4-1.png)<!-- -->
+![](Access_results_in_R_files/figure-gfm/unnamed-chunk-4-1.png)<!-- -->
 
 ### TF motif enrichment analysis
 
@@ -238,7 +238,7 @@ pheatmap::pheatmap(mtx0, cluster_cols = F,
                          annotation_colors = ann_colors, fontsize_row = 9)
 ```
 
-![](access_results_in_R_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
+![](Access_results_in_R_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
 
 ### TF footprinting analysis
 
@@ -282,7 +282,7 @@ if(file.exists(footprint_stats.file)){
 }
 ```
 
-![](access_results_in_R_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
+![](Access_results_in_R_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
 
 ### Acess cicero Cis interactions
 
@@ -302,10 +302,10 @@ integrated_obj <- readRDS(paste0(output_dir, 'integrated/seurat_obj_seurat.rds')
 DimPlot(integrated_obj, group.by = 'sample')
 ```
 
-![](access_results_in_R_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
+![](Access_results_in_R_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
 
 ``` r
 DimPlot(integrated_obj, group.by = 'active_clusters')
 ```
 
-![](access_results_in_R_files/figure-gfm/unnamed-chunk-8-2.png)<!-- -->
+![](Access_results_in_R_files/figure-gfm/unnamed-chunk-8-2.png)<!-- -->
