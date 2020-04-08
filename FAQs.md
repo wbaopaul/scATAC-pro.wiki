@@ -11,7 +11,7 @@ It will output bam file of scATAC-pro style in output/mapping_result/, and mappi
 scATAC-pro -s get_mtx -i YOUR_10x_FRAGMENTS.tsv,Your_Peak_file -o output -c configure_user.txt
 
 ```
-You can use other modules such as *call_peak*, *call_cell*, *clustering*, and *motif_analysis* without running *convert10xbam* as well.
+You are able to run other modules such as *qc_per_barcode*, *call_peak*, *call_cell*, *clustering*, *motif_analysis*, *reConstMtx*, and *integrate* module without running *convert10xbam* as well.
 
 
 ## How to merge different peaks called from different data sets?
