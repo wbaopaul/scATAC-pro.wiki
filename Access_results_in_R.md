@@ -8,7 +8,8 @@
     -   [GO Analysis](#go-analysis)
     -   [TF motif enrichment analysis](#tf-motif-enrichment-analysis)
     -   [TF footprinting analysis](#tf-footprinting-analysis)
-    -   [Acess cicero Cis interactions](#acess-cicero-cis-interactions)
+    -   [Access cicero Cis
+        interactions](#access-cicero-cis-interactions)
     -   [Integration](#integration)
 
 Introduction
@@ -132,8 +133,8 @@ cluster
     library(pheatmap)
     GENOME_NAME = 'hg38'
 
-    # Do DA with one cluster vs the rest clusters
-    # clusters are the data frame with <barcode> <cluster>
+    # Do differential enrichement analysis with one cluster vs the rest clusters
+    # clusters are the data frame with columns <barcode> <cluster>
     do_DA_motif <- function(mtx_score, clusters, test = 'wilcox', 
                       only.pos = T, fdr = 0.05, topn = 10){
       clusters$cluster = as.character(clusters$cluster)
@@ -288,9 +289,12 @@ The differential bound TFs were saved in a table of plain text format
 
 ![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-6-1.png)
 
-### Acess cicero Cis interactions
+### Access cicero Cis interactions
 
-The cis-interactions were saved in a plain text file
+The cis-interactions were saved in a plain text file. Here we gonna read
+the interactions and plot the cis-loop within an interested region. You
+can change parameter *Cicero\_Plot\_Region* below to your interested
+genomic region:
 
     library(cicero)
     cicero_conn.file = paste0(down_dir, '/cicero_interactions.txt')
@@ -346,10 +350,14 @@ The cis-interactions were saved in a plain text file
 
 ### Integration
 
-For this session, an integrated object from the other study was used for
-illustration purpose
+-   For this session, an integrated object from the other study was used
+    for illustration purpose
+-   Suppose we have an integrated .rds object outputted from *integrate*
+    module with parameter Integrate\_By set as ‘VFACS’ (other options
+    are ‘seurat’, ‘pool’, or ‘harmony’)
 
-    ## suppose we have an object outputted from integrate module with parameter Integrate_By be set to 'VFACS' (other options are 'seurat', 'pool', or 'harmony')
+<!-- -->
+
 
     integrated_obj <- readRDS(paste0(output_dir, 'integrated/seurat_obj_VFACS.rds'))
 
