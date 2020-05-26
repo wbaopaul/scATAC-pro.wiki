@@ -1,7 +1,7 @@
 -   [Introduction](#introduction)
 -   [Access results module by module](#access-results-module-by-module)
-    -   [Set up some parameters and output
-        directory](#set-up-some-parameters-and-output-directory)
+    -   [Set up parameters, scATAC-pro output dir and source raw
+        codes](#set-up-parameters-scatac-pro-output-dir-and-source-raw-codes)
     -   [Access filtered peak-by-cell count
         matrix](#access-filtered-peak-by-cell-count-matrix)
     -   [Clustering](#clustering)
@@ -18,13 +18,14 @@ Introduction
 scATAC-pro generates results in plain texts, tables and .rds objects.
 Here I will go though module by module (most downstream analsis
 moduels), and illustrate the way to access the scATAC-pro outputs in R
-using the PBMC 10x Genomics data as used in the manuscript, except in
-the integrate module, output from another study was used.
+using the PBMC 10x Genomics data as in the manuscript, except for the
+integrate module, where output from another study was used for
+illustration purpose.
 
 Access results module by module
 -------------------------------
 
-### Set up some parameters and output directory
+### Set up parameters, scATAC-pro output dir and source raw codes
 
 
     PEAK_CALLER = 'COMBINED'
@@ -32,6 +33,7 @@ Access results module by module
     output_dir = '/mnt/isilon/tan_lab/yuw1/run_scATAC-pro/PBMC10k/output/'
     down_dir = paste0(output_dir, 'downstream_analysis/', PEAK_CALLER, '/', 
                       CELL_CALLER, '/')
+    devtools::source_url("https://github.com/wbaopaul/scATAC-pro/blob/master/scripts/src/dsAnalysis_utilities.R?raw=TRUE")
 
 ### Access filtered peak-by-cell count matrix
 
@@ -39,23 +41,6 @@ Access results module by module
     library(magrittr)
     library(ggplot2)
     library(Seurat)
-
-    read_mtx_scATACpro <- function(mtx_path){
-      #mtx_path <- paste0(dirt, "matrix.mtx")
-      mtx.dir = dirname(mtx_path)
-      feature_path <- paste0(mtx.dir, "/features.txt")
-      barcode_path <- paste0(mtx.dir, "/barcodes.txt")
-      
-      
-      features <- fread(feature_path, header = F)
-      barcodes <- fread(barcode_path, header = F)
-      
-      mtx <-  Matrix::readMM(mtx_path) %>%
-        magrittr::set_rownames(features$V1)%>%
-        magrittr::set_colnames(barcodes$V1) 
-      
-      return(mtx)
-    }
 
     mtx_path = paste0(output_dir, 'filtered_matrix/', PEAK_CALLER, '/', CELL_CALLER, '/matrix.mtx')
     mtx = read_mtx_scATACpro(mtx_path)
@@ -88,6 +73,24 @@ clustering label as one of the metadata
 
 ![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-3-1.png)
 
+You can also re-cluster the cells with different number of reduced
+dimension or resolutions, for example
+
+    seurat_obj <- FindNeighbors(seurat_obj, reduction = 'pca', dims = 1:20)
+    seurat_obj <- FindClusters(seurat_obj, resolution = 0.4)
+    ## Modularity Optimizer version 1.3.0 by Ludo Waltman and Nees Jan van Eck
+    ## 
+    ## Number of nodes: 6783
+    ## Number of edges: 252731
+    ## 
+    ## Running Louvain algorithm...
+    ## Maximum modularity in 10 random starts: 0.9217
+    ## Number of communities: 12
+    ## Elapsed time: 0 seconds
+    DimPlot(seurat_obj)
+
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-4-1.png)
+
 ### GO Analysis
 
 The GO term enrichment result was saved in a .xlsx file.
@@ -117,60 +120,22 @@ The GO term enrichment result was saved in a .xlsx file.
              
     p_go
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-4-1.png)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-5-1.png)
 
 ### TF motif enrichment analysis
 
-The analysis was done through *chromVAR* R package. A chromVAR object
-was saved in .rds format (by which users can access the deviation score
-and the z score per cell) along with a table for enriched TFs per
-cluster
+The analysis was done through *chromVAR* R package.
 
-    library(chromVAR)
-    library(BiocParallel)
+-   A chromVAR object was saved in .rds format (by which users can
+    access the deviation score and the z score per cell) along with a
+    table for enriched TFs per cluster (top 10 per cluster by default)
+
+<!-- -->
+
     library(RColorBrewer)
     library(viridis)
     library(pheatmap)
     GENOME_NAME = 'hg38'
-
-    # Do differential enrichement analysis with one cluster vs the rest clusters
-    # clusters are the data frame with columns <barcode> <cluster>
-    do_DA_motif <- function(mtx_score, clusters, test = 'wilcox', 
-                      only.pos = T, fdr = 0.05, topn = 10){
-      clusters$cluster = as.character(clusters$cluster)
-      cls = unique(clusters$cluster)
-      res = NULL
-      features = rownames(mtx_score)
-      for(cluster0 in cls){
-        bc0 = clusters[cluster == cluster0]$barcode
-        mtx1 = mtx_score[, colnames(mtx_score) %in% bc0]
-        mtx2 = mtx_score[, !colnames(mtx_score) %in% bc0]
-        mu1 = sapply(1:length(features), function(x) mean(mtx1[x, ]))
-        mu2 = sapply(1:length(features), function(x) mean(mtx2[x, ]))
-        
-        pvs = rep(0.5, length(features))
-        
-        for(x in 1:length(features)){
-          a1 = mtx1[x, ]
-          a2 = mtx2[x, ]
-          if(length(which(!is.na(a1))) < 2 || length(which(!is.na(a2))) < 2) next
-          pvs[x] = wilcox.test(a1, a2, alternative = 'greater')$p.value
-        }
-        
-        pvs.adj = p.adjust(pvs, method = 'fdr')
-        res0 = data.table('feature' = features, 'cluster' = cluster0,
-                          'mean1' = mu1, 'mean2' = mu2,
-                           'pv' = pvs, 'pv_adjust' = pvs.adj)
-        
-        
-        res0 = res0[order(pv_adjust), ]
-        res0 = res0[pv_adjust <= fdr]
-        
-        if(nrow(res0) > topn) res0 = res0[1:topn, ]
-        res = rbind(res, res0)
-      }
-      return(res)
-    }
 
 
     metaData = seurat_obj@meta.data
@@ -178,74 +143,45 @@ cluster
     chromVar.obj = readRDS(paste0(down_dir, '/chromVar_obj.rds'))
     diff_tf_enrich_file = paste0(down_dir, '/differential_TF_motif_enriched_in_clusters.txt')
 
-    if(!file.exists(diff_tf_enrich_file)){
-      dev = deviations(chromVar.obj)
-      da.res = do_DA_motif(dev, 
-                           clusters = data.table('barcode' = rownames(metaData),
-                                                 'cluster' = metaData$active_clusters),
-                           topn = 10)
-      rm(dev)
-    }else{
-      da.res = fread( paste0(down_dir, '/differential_TF_motif_enriched_in_clusters.txt'))
-    }
-
+    da.res = fread( paste0(down_dir, '/differential_TF_motif_enriched_in_clusters.txt'))
+      
     ## plot enriched TFs in heatmap
     sele.tfs = da.res$feature
     zscores = deviationScores(chromVar.obj)
     sele.zscores = zscores[sele.tfs, ]
 
-
-    ## change tf name to be more readable
-    if(grepl(GENOME_NAME, pattern = 'hg', ignore.case = T)){
-      rnames = rownames(sele.zscores)
-      nnames = sapply(rnames, function(x) unlist(strsplit(x, '_'))[3])
-      nnames1 = sapply(rnames, function(x) unlist(strsplit(x, '_'))[1])
-      rownames(sele.zscores) = ifelse(grepl(nnames, pattern = 'LINE'), nnames1, nnames)
-    }else{
-      rnames = rownames(sele.zscores)
-      nnames = sapply(rnames, function(x) unlist(strsplit(x, '_'))[3])
-      rownames(sele.zscores) = nnames
-      sele.zscores = sele.zscores[!grepl(nnames, pattern = '^LINE'), ]
-    }
+    ## change rowname of zscores (tf name) to be readable
+    sele.zscores <- readable_tf(sele.zscores, GENOME_NAME)
 
 
     metaData$active_clusters = as.character(metaData$active_clusters)
-    metaData = data.table(metaData, keep.rownames = T)
-    setkey(metaData, active_clusters)
-
-    rr = metaData$rn[metaData$rn %in% colnames(sele.zscores)]
-    sele.zscores = sele.zscores[, rr]
 
 
     sele.zscores = sele.zscores[!duplicated(sele.zscores), ]
 
-    ann_col = data.frame('cluster' = metaData$active_clusters)
-    rownames(ann_col) = metaData$rn
 
-    up_cut = quantile(sele.zscores, 0.95, na.rm = T)
-    low_cut = quantile(sele.zscores, 0.05, na.rm = T)
-    sele.zscores[is.na(sele.zscores)] = 0
-    low_cut = min(0, low_cut)
-    sele.zscores[sele.zscores > up_cut] = up_cut
-    sele.zscores[sele.zscores < low_cut] = low_cut
+    bc_clusters = data.table('barcode' = rownames(metaData),
+                             'cluster' = metaData$active_clusters)  
 
-    cluster = brewer.pal(n=length(unique(metaData$active_clusters)), name = 'Paired')
-    names(cluster) = sort(unique(metaData$active_clusters))
-    ann_colors = list('cluster' = cluster)
+    plot_enrich_tf(sele.zscores, bc_clusters)
 
-    # resample to reduce memory used
-    set.seed(2019)
-    rids = sort(sample(1:ncol(sele.zscores), floor(ncol(sele.zscores)/6)))
-    ann_col0 = data.frame(ann_col[rids, ])
-    rownames(ann_col0) = colnames(sele.zscores)[rids]
-    mtx0 = sele.zscores[, rids]
-    names(ann_col0) = 'cluster'
-    pheatmap::pheatmap(mtx0, cluster_cols = F,
-                             cluster_rows = T, show_colnames = F, fontsize = 13,
-                             annotation_col = ann_col0, color = viridis(100),
-                             annotation_colors = ann_colors, fontsize_row = 9)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-6-1.png)
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-5-1.png)
+-   You can redo differential TF enrichment analysis, for example, you
+    can output different number of TFs for each cluster:
+
+<!-- -->
+
+
+    da.res = do_DA_motif(deviations(chromVar.obj), bc_clusters,
+                           topn = 5)
+
+    sele.zscores = zscores[da.res$feature, ]
+
+    ## change rowname of zscores (tf name) to be readable
+    sele.zscores <- readable_tf(sele.zscores, GENOME_NAME)
+
+    plot_enrich_tf(sele.zscores, bc_clusters)
 
 ### TF footprinting analysis
 
@@ -287,7 +223,7 @@ The differential bound TFs were saved in a table of plain text format
 
     }
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-6-1.png)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-8-1.png)
 
 ### Access cicero Cis interactions
 
@@ -346,7 +282,7 @@ genomic region:
        
     }
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-7-1.png)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-9-1.png)
 
 ### Integration
 
@@ -363,9 +299,9 @@ genomic region:
 
     DimPlot(integrated_obj, group.by = 'sample')
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-8-1.png)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-10-1.png)
 
 
     DimPlot(integrated_obj, group.by = 'active_clusters')
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-9-1.png)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-11-1.png)
