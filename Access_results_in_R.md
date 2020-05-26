@@ -2,8 +2,8 @@
 -   [Access results module by module](#access-results-module-by-module)
     -   [Set up some parameters and output
         directory](#set-up-some-parameters-and-output-directory)
-    -   [Access peak-by-cell count
-        matrix](#access-peak-by-cell-count-matrix)
+    -   [Access filtered peak-by-cell count
+        matrix](#access-filtered-peak-by-cell-count-matrix)
     -   [Clustering](#clustering)
     -   [GO Analysis](#go-analysis)
     -   [TF motif enrichment analysis](#tf-motif-enrichment-analysis)
@@ -32,12 +32,13 @@ Access results module by module
     down_dir = paste0(output_dir, 'downstream_analysis/', PEAK_CALLER, '/', 
                       CELL_CALLER, '/')
 
-### Access peak-by-cell count matrix
+### Access filtered peak-by-cell count matrix
 
     library(data.table)
     library(magrittr)
     library(ggplot2)
     library(Seurat)
+
     read_mtx_scATACpro <- function(mtx_path){
       #mtx_path <- paste0(dirt, "matrix.mtx")
       mtx.dir = dirname(mtx_path)
@@ -291,19 +292,72 @@ The differential bound TFs were saved in a table of plain text format
 
 The cis-interactions were saved in a plain text file
 
+    library(cicero)
+    cicero_conn.file = paste0(down_dir, '/cicero_interactions.txt')
+    Cicero_Plot_Region = 'chr5:140610000-140640000'
+    if(file.exists(cicero_conn.file)){
+      conns = fread(cicero_conn.file)
+      conns = data.frame(conns)
+      temp <- tempfile()
+      if(grepl(GENOME_NAME, pattern = 'mm10', ignore.case = T)) {
+        download.file('ftp://ftp.ensembl.org/pub/release-95/gtf/mus_musculus/Mus_musculus.GRCm38.95.gtf.gz', temp)
+      }
+      
+      if(grepl(GENOME_NAME, pattern = 'mm9', ignore.case = T)) {
+        download.file('ftp://ftp.ensembl.org/pub/release-67/gtf/mus_musculus/Mus_musculus.NCBIM37.67.gtf.gz', temp)
+      }
+      
+      if(grepl(GENOME_NAME, pattern = 'hg38', ignore.case = T)) {
+        download.file('ftp://ftp.ensembl.org/pub/release-95/gtf/homo_sapiens/Homo_sapiens.GRCh38.95.gtf.gz', temp)
+      }
+      
+      if(grepl(GENOME_NAME, pattern = 'hg19', ignore.case = T)) {
+        download.file('ftp://ftp.ensembl.org/pub/release-67/gtf/homo_sapiens/Homo_sapiens.GRCh37.67.gtf.gz', temp)
+      }
+      
+      gene_anno <- rtracklayer::readGFF(temp)
+      unlink(temp)
+      
+      # rename some columns to match requirements
+      gene_anno$chromosome <- paste0("chr", gene_anno$seqid)
+      gene_anno$gene <- gene_anno$gene_id
+      gene_anno$transcript <- gene_anno$transcript_id
+      gene_anno$symbol <- gene_anno$gene_name
+      gene_anno = subset(gene_anno, select = c(chromosome, start, end, strand, 
+                                               transcript, gene, symbol))
+      gene_anno = gene_anno[complete.cases(gene_anno), ]
+      
+      chr0 = unlist(strsplit(Cicero_Plot_Region, ':'))[1] ## chr5:140610000-140640000
+      region0 = unlist(strsplit(Cicero_Plot_Region, ':'))[2]
+      start0 = as.integer(unlist(strsplit(region0, '-'))[1])
+      end0 = as.integer(unlist(strsplit(region0, '-'))[2])
+      
+      
+      cicero::plot_connections(conns, chr0, start0, end0,
+                       gene_model = gene_anno, 
+                       coaccess_cutoff = .3, 
+                       connection_width = 1, 
+                       collapseTranscripts = "longest",
+                       viewpoint_alpha = 0)
+       
+    }
+
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-7-1.png)
+
 ### Integration
 
 For this session, an integrated object from the other study was used for
 illustration purpose
 
-    ## suppose we have an object outputted from integrate module with parameter Integrate_By be set to 'seurat'
+    ## suppose we have an object outputted from integrate module with parameter Integrate_By be set to 'VFACS' (other options are 'seurat', 'pool', or 'harmony')
 
-    integrated_obj <- readRDS(paste0(output_dir, 'integrated/seurat_obj_seurat.rds'))
+    integrated_obj <- readRDS(paste0(output_dir, 'integrated/seurat_obj_VFACS.rds'))
 
     DimPlot(integrated_obj, group.by = 'sample')
 
 ![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-8-1.png)
 
+
     DimPlot(integrated_obj, group.by = 'active_clusters')
 
-![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-8-2.png)
+![](Access_results_in_R_files/figure-markdown_strict/unnamed-chunk-9-1.png)
