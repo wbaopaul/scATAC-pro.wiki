@@ -25,9 +25,10 @@ It will sort peaks and merge those with gap less than 200bp, and merged peaks wi
 ## How to reconstruct peak-by-cell matrix after updating the peak file?
 We proveided a module *reConstMtx*, which takes a peak file, a framents.txt file and a barcodes.txt file separated by comma as input:
 ```
-scATAC-pro -s reConstMtx -i peakFile,fragmentFile,barcodesFile -c configure_user.txt -o output
+scATAC-pro -s reConstMtx -i peakFile,fragmentFile,barcodesFile,reconstructedMtxDir(optional) -c configure_user.txt -o output
 
 ```
-The reconstructed matrix will be saved under reConstruct_matrix/ under the same path as the barcodesFile.
+The reconstructed matrix will be saved by default under reConstruct_matrix/ under the same path as the barcodesFile,
+if reconstructedMtxDir is not provided.
 
 
