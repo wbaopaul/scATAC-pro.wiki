@@ -31,4 +31,4 @@ scATAC-pro -s reConstMtx -i peakFile,fragmentFile,barcodesFile,reconstructedMtxD
 The reconstructed matrix will be saved by default under reConstruct_matrix/ under the same path as the barcodesFile,
 if reconstructedMtxDir is not provided.
 
-
+## [How to perform downstream analysis in R](https://scatacpro-in-r.netlify.app/index.html)
